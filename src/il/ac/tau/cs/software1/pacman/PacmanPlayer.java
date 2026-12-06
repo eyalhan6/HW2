@@ -7,11 +7,11 @@ import il.ac.tau.cs.software1.components.ImageComponent;
 import il.ac.tau.cs.software1.math.Vector2;
 
 public class PacmanPlayer extends PacmanGameObject {
-		
+
 	protected int score = 0;
-	
-	// TODO (Question 9): add a private field of type InventoryComponent, and initialize it
-	
+
+	private InventoryComponent inventoryComponent = new InventoryComponent();
+
 	public PacmanPlayer(PacmanGridComponent initialPosition) {
 		super(initialPosition);
 		imageComponent = new ImageComponent("player");
@@ -19,7 +19,7 @@ public class PacmanPlayer extends PacmanGameObject {
 	}
 
 	@Override
-	public void update() {		
+	public void update() {
 		gridComponent.x += (int)velocityComponent.velocity.x;
 		gridComponent.y += (int)velocityComponent.velocity.y;
 		if (gridComponent.x < 0) gridComponent.x = PacmanConstants.gridWidth - 1;
@@ -28,42 +28,50 @@ public class PacmanPlayer extends PacmanGameObject {
 		if (gridComponent.y >= PacmanConstants.gridHeight) gridComponent.y = 0;
 		this.snapTransformToGrid();
 	}
-	
+
 	@Override
 	public void onHit(GameObject other) {
 		// No matter what, stop moving in a penetrating direction
-		// After making a step and entering into collision, return one step back - and stop moving		
+		// After making a step and entering into collision, return one step back - and stop moving
 		if (other instanceof PacmanObstacle) {
 			velocityComponent.velocity.x *= -1.f;
 			velocityComponent.velocity.y *= -1.f;
 			this.update();
 			velocityComponent.velocity = new Vector2();
 		}
-		
+
 		else if (other instanceof PacmanBonus) {
 			PacmanBonus bonus = (PacmanBonus) other;
-			
-			// TODO (Question 9): replace the two lines below.
-			// Instead of eating (destroying) the bonus, the player should stash it in the inventory,
-			// but only if it is not too heavy to carry. See the assignment for the exact rules.
-			addScore(bonus.bonusScore);
-			other.destroy();
-			
-			// Hint: every PacmanBonus is also a Collectible
+
+			// Every PacmanBonus is also a Collectible
 			Collectible collectible = (Collectible) other;
+
+			// Collect the bonus only if the inventory will not be too heavy (exactly the limit is fine).
+			// Otherwise, do nothing at all.
+			float weightAfterCollecting = inventoryComponent.getInventory().getTotalWeight() + collectible.getWeight();
+			if (weightAfterCollecting <= inventoryComponent.getMaxWeight()) {
+				// Move the bonus out of the screen, to the inventory position (copy the coordinates,
+				// so that the shared constant is never changed together with the bonus position)
+				Vector2 inventoryPosition = inventoryComponent.getInventoryPosition();
+				bonus.getTransformComponent().position.x = inventoryPosition.x;
+				bonus.getTransformComponent().position.y = inventoryPosition.y;
+
+				inventoryComponent.getInventory().collect(collectible);
+
+				addScore(bonus.bonusScore);
+			}
 		}
 	}
-	
+
 	public InventoryComponent getInventoryComponent() {
-		// TODO (Question 9): return the InventoryComponent field
-		return null;
+		return inventoryComponent;
 	}
-	
+
 	public void addScore(int bonus) {
 		score += bonus;
 		System.out.println("Score: " + String.valueOf(score));
 	}
-	
+
 	public int getScore() {
 		return score;
 	}
