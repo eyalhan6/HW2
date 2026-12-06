@@ -125,8 +125,26 @@ public class BigramModel {
      * @post: mBigramCounts = prev(mBigramCounts)
      */
     public int[][] buildCountsArray(String fileName, String[] vocabulary) throws IOException { // Question 2
-        // TODO: implement
-        return null;
+        int[][] counts = new int[vocabulary.length][vocabulary.length];
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] tokens = splitToTokens(line);
+                // Index of the previous token in this line, or ELEMENT_NOT_FOUND if there is
+                // no previous token, or it is not in the vocabulary (this breaks the pair)
+                int prevIndex = ELEMENT_NOT_FOUND;
+                for (int i = 0; i < tokens.length; i++) {
+                    int currIndex = findIndex(vocabulary, normalizeWord(tokens[i]));
+                    if (prevIndex != ELEMENT_NOT_FOUND && currIndex != ELEMENT_NOT_FOUND) {
+                        counts[prevIndex][currIndex]++;
+                    }
+                    prevIndex = currIndex;
+                }
+            }
+        }
+
+        return counts;
     }
 
     /*
