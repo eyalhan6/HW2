@@ -176,7 +176,41 @@ public class BigramModel {
      * @pre: fileName is a legal file path
      */
     public void loadModel(String fileName) throws IOException { // Question 4
-        // TODO: implement
+        String[] vocabulary;
+        try (BufferedReader reader = new BufferedReader(new FileReader(fileName + VOC_FILE_SUFFIX))) {
+            // First line: "<number> words"
+            String firstLine = reader.readLine().trim();
+            int size = Integer.parseInt(firstLine.substring(0, firstLine.indexOf(' ')));
+            vocabulary = new String[size];
+            for (int k = 0; k < size; k++) {
+                // Line: "<index>,<word>" - split at the FIRST comma, since a word may contain commas
+                String line = reader.readLine();
+                int comma = line.indexOf(',');
+                int index = Integer.parseInt(line.substring(0, comma));
+                vocabulary[index] = line.substring(comma + 1);
+            }
+        }
+
+        int[][] counts = new int[vocabulary.length][vocabulary.length];
+        try (BufferedReader reader = new BufferedReader(new FileReader(fileName + COUNTS_FILE_SUFFIX))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty()) {
+                    continue;
+                }
+                // Line: "<index1>,<index2>:<count>"
+                int comma = line.indexOf(',');
+                int colon = line.indexOf(':');
+                int index1 = Integer.parseInt(line.substring(0, comma));
+                int index2 = Integer.parseInt(line.substring(comma + 1, colon));
+                counts[index1][index2] = Integer.parseInt(line.substring(colon + 1));
+            }
+        }
+
+        // Replace the model with the new arrays
+        mVocabulary = vocabulary;
+        mBigramCounts = counts;
     }
 
     /*
