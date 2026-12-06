@@ -1,5 +1,7 @@
 package il.ac.tau.cs.software1.bigram;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.IOException;
 import java.util.Locale;
 
@@ -70,6 +72,20 @@ public class BigramModel {
         return ELEMENT_NOT_FOUND;
     }
 
+    /*
+     * Splits a line of text into its whitespace-separated tokens.
+     * An empty (or whitespace-only) line has no tokens.
+     *
+     * @pre: line != null
+     */
+    private static String[] splitToTokens(String line) {
+        String trimmed = line.trim();
+        if (trimmed.isEmpty()) {
+            return new String[0];
+        }
+        return trimmed.split("\\s+");
+    }
+
     ///////////////////////////////////////////////////////////////////////////
     // Questions 1 - 5: implement these
     ///////////////////////////////////////////////////////////////////////////
@@ -79,8 +95,29 @@ public class BigramModel {
      * @post: mBigramCounts = prev(mBigramCounts)
      */
     public String[] buildVocabularyIndex(String fileName) throws IOException { // Question 1
-        // TODO: implement
-        return null;
+        String[] vocabulary = new String[MAX_VOCABULARY_SIZE];
+        int size = 0;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
+            String line;
+            while (size < MAX_VOCABULARY_SIZE && (line = reader.readLine()) != null) {
+                String[] tokens = splitToTokens(line);
+                for (int i = 0; i < tokens.length && size < MAX_VOCABULARY_SIZE; i++) {
+                    String word = normalizeWord(tokens[i]);
+                    if (word != null && findIndex(vocabulary, word) == ELEMENT_NOT_FOUND) {
+                        vocabulary[size] = word;
+                        size++;
+                    }
+                }
+            }
+        }
+
+        // Return an array with exactly 'size' cells (no empty cells at the end)
+        String[] result = new String[size];
+        for (int i = 0; i < size; i++) {
+            result[i] = vocabulary[i];
+        }
+        return result;
     }
 
     /*
